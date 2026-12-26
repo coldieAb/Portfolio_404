@@ -1,0 +1,148 @@
+---
+import Icon from '../Icon.astro';
+import { milestones, pathProjects } from '../../content/site';
+
+const month = (iso: string) => {
+  const [y, m] = iso.split('-').map(Number);
+  return y + (m - 1) / 12;
+};
+const nice = (iso: string) => new Date(`${iso}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const FROM = 2019;
+const TO = 2027;
+const at = (v: number) => ((v - FROM) / (TO - FROM)) * 100;
+const now = Math.min(TO, new Date().getUTCFullYear() + new Date().getUTCMonth() / 12);
+
+const stops = [
+  ...milestones.map((m) => ({
+    id: m.id,
+    a: month(m.from),
+    b: m.to ? month(m.to) : now,
+    open: !m.to,
+    when: `${nice(m.from)} to ${m.to ? nice(m.to) : 'now'}`,
+    title: m.title,
+    place: m.place,
+    detail: m.detail,
+    kind: m.kind as string,
+    stain: m.kind === 'study' ? 'violet' : 'teal',
+    href: m.kind === 'work' ? '#screening' : m.id === 'mtech' ? '#landslides' : '',
+    link: m.kind === 'work' ? 'See the work' : 'See the thesis',
+  })),
+  ...pathProjects.map((p) => ({
+    id: p.region,
+    a: p.year + (p.region === 'law' ? 0.42 : 0.3),
+    b: p.year + (p.region === 'law' ? 0.42 : 0.3),
+    open: false,
+    when: String(p.year),
+    title: { restoration: 'Image restoration', law: 'Law Genie', landslides: 'Landslide prediction' }[p.region as string]!,
+    place: { restoration: 'Project', law: 'Project', landslides: 'M.Tech thesis' }[p.region as string]!,
+    detail: {
+      restoration: 'A residual-attention network that sharpens an image and raises its resolution.',
+      law: 'A legal assistant that answers from a curated corpus and shows its source.',
+      landslides: 'A CNN that estimates soil moisture from satellite radar.',
+    }[p.region as string]!,
+    kind: 'project',
+    stain: { restoration: 'pink', law: 'violet', landslides: 'orange' }[p.region as string]!,
+    href: `#${p.region}`,
+    link: 'Try it',
+  })),
+].sort((x, y) => x.a - y.a);
+const years = Array.from({ length: TO - FROM + 1 }, (_, i) => FROM + i);
+---
+<section class="region path" data-region="path" data-stain="ink" id="path" aria-labelledby="path-h">
+  <div class="top" data-clear>
+    <h2 id="path-h" tabindex="-1">How I got here</h2>
+    <p class="date" data-date aria-hidden="true" data-in>2026</p>
+  </div>
+
+  <ol class="reel" data-reel tabindex="0" aria-label="Career, oldest first" data-in data-clear>
+    {stops.map((s) => (
+      <li class="stop" data-stop={s.open ? s.b : (s.a + s.b) / 2} data-kind={s.kind} data-from={s.a} data-to={s.b} data-stain={s.stain}>
+        <p class="when">{s.when}</p>
+        <h3>{s.title}</h3>
+        <p class="place">{s.place}</p>
+        <p>{s.detail}</p>
+        {s.href && <a href={s.href}>{s.link}<Icon name="arrow" /></a>}
+      </li>
+    ))}
+  </ol>
+
+  <div class="scale" data-scale data-from={FROM} data-to={TO} data-in data-solid data-clear>
+    <div class="bars" aria-hidden="true">
+      {stops.map((s, i) => (
+        <i class={s.kind} data-bar={i} data-stain={s.stain} data-open={s.open ? '' : undefined} style={`left:${at(s.a).toFixed(2)}%;width:${s.kind === 'project' ? 0 : (at(s.b) - at(s.a)).toFixed(2)}%`}></i>
+      ))}
+    </div>
+    <div class="ticks" aria-hidden="true">
+      {Array.from({ length: (TO - FROM) * 12 + 1 }, (_, m) => <i class={m % 12 === 0 ? 'y' : m % 3 === 0 ? 'q' : ''} style={`left:${((m / ((TO - FROM) * 12)) * 100).toFixed(3)}%`}></i>)}
+      {years.slice(0, -1).map((y) => <span style={`left:${at(y + 0.5)}%`}>{y}</span>)}
+    </div>
+    <span class="hair" data-hair aria-hidden="true"></span>
+    <input type="range" min={FROM} max={TO} step="0.01" value={now} data-scrub aria-label="Move along the timeline" />
+  </div>
+  <p class="note" data-clear data-in>Drag the scale or the cards. Study is violet, work is green, dots are projects.</p>
+</section>
+
+<style>
+  .path { gap: clamp(18px, 3.8svh, 44px); --top: clamp(88px, 12svh, 126px); --bottom: clamp(108px, 15.5svh, 150px); }
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 40px; }
+  h2 { font-size: clamp(38px, 5vw, 80px); }
+  .date { font: 700 clamp(56px, min(9.4vw, 17svh), 158px)/0.78 var(--display); font-stretch: 88%; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--glass); -webkit-text-stroke: 3.5px var(--ink); paint-order: stroke fill; }
+
+  .reel {
+    position: relative;
+    display: flex;
+    gap: 0;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 6px calc(50vw - min(42vw, 230px));
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    cursor: grab;
+    touch-action: pan-x pan-y;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+  .reel::-webkit-scrollbar { display: none; }
+  .reel[data-drag] { scroll-snap-type: none; cursor: grabbing; user-select: none; }
+  .stop { flex: none; width: min(84vw, 460px); padding: 0 26px; scroll-snap-align: center; opacity: calc(0.34 + 0.66 * var(--near, 0)); transform: scale(calc(0.93 + 0.07 * var(--near, 0))); transform-origin: 50% 20%; }
+  .when { color: var(--stain); font-weight: 640; }
+  .stop h3 { margin-top: 6px; font: 620 clamp(28px, 2.4vw, 38px)/1.02 var(--display); font-stretch: 106%; letter-spacing: -0.02em; }
+  .place { margin-top: 10px; font-weight: 600; }
+  .stop p:not(.when, .place) { margin-top: 6px; color: var(--ink-2); max-width: 42ch; }
+  .stop a { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; padding: 4px 0; font-weight: 600; }
+  .stop a :global(svg) { width: 16px; height: 16px; }
+
+  .scale { position: relative; height: 112px; }
+  .bars { position: absolute; inset: 0 0 58px 0; }
+  .bars i { position: absolute; bottom: 0; height: 12px; border-radius: 3px; background: var(--stain-fill); transition: height 0.4s var(--out), background-color 0.3s; }
+  .bars i[data-now] { height: 26px; background: var(--stain); }
+  .bars i.project { width: 15px !important; height: 15px; margin-left: -7.5px; bottom: 24px; border-radius: 50%; box-shadow: 0 0 0 3px var(--glass); }
+  .bars i.project[data-now] { height: 15px; transform: scale(1.6); }
+  .bars i { transition: height 0.4s var(--out), transform 0.4s var(--out), background-color 0.3s; }
+  .bars i[data-open] { -webkit-mask: linear-gradient(90deg, #000 72%, transparent); mask: linear-gradient(90deg, #000 72%, transparent); }
+  .ticks { position: absolute; inset: auto 0 0 0; height: 54px; border-top: 2px solid var(--ink); }
+  .ticks i { position: absolute; top: 0; width: 1px; height: 8px; background: var(--ink-2); opacity: 0.6; }
+  .ticks i.q { height: 13px; }
+  .ticks i.y { width: 2px; height: 24px; margin-left: -1px; background: var(--ink); opacity: 1; }
+  .ticks span { position: absolute; top: 22px; transform: translateX(-50%); font: 560 clamp(15px, 1.5vw, 22px)/1 var(--text); font-variant-numeric: tabular-nums; }
+  .hair { position: absolute; top: 0; bottom: 30px; left: 0; width: 2px; margin-left: -1px; background: var(--teal); pointer-events: none; }
+  .hair::before { content: ''; position: absolute; top: -5px; left: 50%; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; border: 6px solid var(--teal); background: var(--sheet); }
+  .scale input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: ew-resize; }
+  .scale:has(input:focus-visible) .hair::before { outline: 2.5px solid var(--teal); outline-offset: 3px; }
+  .note { margin-top: calc(clamp(18px, 3.8svh, 44px) * -0.6); font-size: 14.5px; color: var(--ink-2); }
+
+  :global(html:not([data-js])) .reel { flex-direction: column; gap: 30px; padding-inline: var(--gutter); -webkit-mask: none; mask: none; }
+  :global(html:not([data-js])) .stop { opacity: 1; transform: none; padding: 0; width: auto; }
+  :global(html:not([data-js])) :is(.hair, .scale input, .note, .date) { display: none; }
+
+  @media (min-width: 900px) and (max-height: 799px) { .note { display: none; } }
+  @media (max-width: 899px), (max-aspect-ratio: 1/1) {
+    .top { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    .date { font-size: 20vw; white-space: nowrap; }
+    .path { gap: 30px; }
+    .stop { padding-inline: 16px; }
+    .ticks i:not(.y, .q) { display: none; }
+    .ticks span { font-size: 13.5px; }
+    .note { margin-top: -14px; }
+  }
+</style>

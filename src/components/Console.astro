@@ -1,0 +1,32 @@
+---
+import Icon from './Icon.astro';
+const tries = ['help', 'open law', 'theme light', 'whoami'];
+---
+<dialog class="console" id="console" aria-label="Console" data-lenis-prevent>
+  <div class="log" role="log" tabindex="0"></div>
+  <form>
+    <label class="sr" for="console-in">Command</label>
+    <span aria-hidden="true">&gt;</span>
+    <input id="console-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" />
+    <button type="button" class="x" data-close aria-label="Close"><Icon name="close" /></button>
+  </form>
+  <div class="try">{tries.map((t) => <button type="button" class="chip" data-run={t}>{t}</button>)}</div>
+</dialog>
+
+<style is:global>
+  .console { width: min(720px, calc(100vw - 24px)); max-width: none; margin: auto auto 0; padding: 0; border: 0; border-radius: 14px 14px 0 0; background: var(--ink); color: var(--glass); --line-strong: color-mix(in srgb, var(--glass) 40%, transparent); }
+  [data-theme='dark'] .console { background: #191c33; color: var(--ink); --line-strong: rgb(200 205 255 / 0.36); }
+  .console[open] { animation: console-in 0.5s var(--out); }
+  .console::backdrop { background: rgb(14 12 42 / 0.3); }
+  @keyframes console-in { from { transform: translateY(100%); } }
+  .console .log { height: min(44vh, 340px); overflow: auto; padding: 22px 24px 8px; font: 400 15px/1.55 var(--mono); white-space: pre-wrap; overscroll-behavior: contain; }
+  .console .log .you { margin-top: 10px; font-weight: 640; }
+  .console .log .bad { color: var(--pink-fill); }
+  .console form { display: flex; align-items: center; gap: 10px; padding: 4px 12px 4px 24px; font: 500 17px/1 var(--mono); border-top: 1px solid var(--line-strong); }
+  .console form input { flex: 1; min-width: 0; height: 52px; border: 0; background: none; font: inherit; outline: none; }
+  .console .x { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; }
+  .console .x svg { width: 20px; height: 20px; }
+  .console .try { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 24px 22px; }
+  .console .chip { font: 500 14px/1 var(--mono); }
+  .console .chip:hover { box-shadow: inset 0 0 0 1.5px currentColor !important; }
+</style>

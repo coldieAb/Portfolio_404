@@ -1,0 +1,129 @@
+---
+import Icon from '../Icon.astro';
+import { skills } from '../../content/site';
+const groups = [...new Set(skills.map((s) => s.group))];
+const stain: Record<string, string> = { Languages: 'orange', 'AI and ML': 'violet', 'Web, mobile and cloud': 'pink' };
+const places = [
+  { id: 'screening', name: 'Cancer screening' },
+  { id: 'law', name: 'Law Genie' },
+  { id: 'site', name: 'This site' },
+];
+const work = ['Object detection', 'Segmentation', 'On-device inference', 'Self-supervised learning', 'Retrieval-augmented generation', 'Image restoration', 'Offline-first apps', 'Satellite radar', 'Clinical reports', 'Role-based access'];
+const rows = 'ABCD';
+---
+<section class="region toolkit" data-region="toolkit" data-stain="ink" id="toolkit" aria-labelledby="toolkit-h">
+  <h2 id="toolkit-h" tabindex="-1" data-clear>28 tools, one plate</h2>
+    <div class="filters" data-in data-clear>
+      <p id="by-group">Show</p>
+      <div class="chips" role="group" aria-labelledby="by-group">
+        <button class="chip" type="button" aria-pressed="true" data-show="all">Everything</button>
+        {groups.map((g) => <button class="chip" type="button" aria-pressed="false" data-show={`g:${g}`} data-stain={stain[g]}><i aria-hidden="true"></i>{g}</button>)}
+      </div>
+      <p id="by-place">Used in</p>
+      <div class="chips" role="group" aria-labelledby="by-place">
+        {places.map((p) => <button class="chip" type="button" aria-pressed="false" data-show={`p:${p.id}`}>{p.name}</button>)}
+      </div>
+    </div>
+    <div class="detail" data-in data-clear data-detail aria-live="polite">
+      <h3>PyTorch</h3>
+      <p data-what></p>
+      <p data-proof></p>
+      <p data-links></p>
+    </div>
+  <div class="plate" data-in data-solid data-clear>
+    <span class="cols" aria-hidden="true">{[1, 2, 3, 4, 5, 6, 7].map((n) => <i>{n}</i>)}</span>
+    <span class="rows" aria-hidden="true">{[...rows].map((r) => <i>{r}</i>)}</span>
+    <ul class="wells">
+      {skills.map((s, i) => (
+        <li>
+          <button type="button" data-well={i} data-group={s.group} data-at={(s.at ?? []).join(' ')} data-name={s.name} data-what={s.what} data-proof={s.proof ?? ''} data-stain={stain[s.group]}>
+            <i class="liquid" aria-hidden="true"></i><span>{s.short ?? s.name}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <div class="ticker" data-in data-solid aria-label="What I use them for">
+    <div class="run" data-run>
+      <ul>{work.map((w) => <li>{w}</li>)}</ul>
+      <ul aria-hidden="true">{work.map((w) => <li>{w}</li>)}</ul>
+    </div>
+    <button type="button" class="hold" data-hold aria-pressed="false" aria-label="Pause the moving text"><Icon name="pause" /></button>
+  </div>
+</section>
+
+<style>
+  .toolkit { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; gap: clamp(14px, 2.4svh, 26px) clamp(32px, 5vw, 84px); --top: clamp(84px, 11.5svh, 120px); --bottom: clamp(108px, 16svh, 150px); }
+  .toolkit > h2 { align-self: end; }
+  .plate { grid-column: 2; }
+  h2 { font-size: clamp(34px, 3.9vw, 60px); }
+  .filters { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; align-items: baseline; }
+  .filters > p { color: var(--ink-2); font-size: 15.5px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; }
+  .chip i { width: 11px; height: 11px; border-radius: 50%; background: var(--stain-fill); box-shadow: inset 0 0 0 1.5px var(--stain); }
+  .detail { align-self: start; margin-top: clamp(4px, 1.6svh, 16px); padding-top: clamp(14px, 2.6svh, 26px); border-top: 1.5px solid var(--line-strong); }
+  .detail h3 { font: 620 clamp(28px, 2.4vw, 38px)/1 var(--display); font-stretch: 108%; letter-spacing: -0.02em; }
+  .detail p { margin-top: 8px; max-width: 46ch; }
+  .detail [data-what] { font-size: 18px; }
+  .detail :global(a) { font-weight: 600; }
+
+  .plate {
+    --d: clamp(66px, min(6.5vw, 10.4svh), 122px);
+    position: relative;
+    padding: 34px 24px 24px 40px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--sheet) 82%, transparent);
+    box-shadow: inset 0 0 0 1px var(--line), inset 0 0 0 7px color-mix(in srgb, var(--sheet) 80%, transparent), inset 0 0 0 8px var(--line), 0 34px 60px -36px rgb(26 24 70 / 0.65);
+  }
+  .wells { display: grid; grid-template-columns: repeat(7, var(--d)); gap: 9px; }
+  .cols, .rows { position: absolute; display: grid; font-size: 13px; line-height: 1; color: var(--ink-2); }
+  .cols { left: 40px; top: 15px; grid-template-columns: repeat(7, var(--d)); gap: 9px; text-align: center; }
+  .rows { left: 18px; top: 34px; grid-auto-rows: var(--d); gap: 9px; align-items: center; }
+  .cols i, .rows i { font-style: normal; }
+  .wells button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--d);
+    height: var(--d);
+    padding: 6px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--glass) 60%, transparent);
+    box-shadow: inset 0 0 0 1.5px var(--line-strong), inset 0 7px 12px -5px rgb(26 24 70 / 0.3);
+    transition: box-shadow 0.3s, color 0.3s;
+  }
+  .wells span { position: relative; font-size: clamp(12.5px, 1.02vw, 15.5px); font-weight: 620; line-height: 1.1; text-align: center; }
+  .liquid { position: absolute; left: -30%; right: -30%; top: 0; height: 160%; border-radius: 42%; background: var(--stain-fill); opacity: 0.62; transform: translateY(calc((1 - var(--l, 0)) * 70%)) rotate(calc(var(--l, 0) * 40deg)); }
+  .wells button[aria-pressed='true'] { box-shadow: inset 0 0 0 3.5px var(--stain), inset 0 7px 12px -5px rgb(26 24 70 / 0.3); }
+  .wells button[aria-pressed='true'] .liquid { opacity: 0.95; }
+  .wells button[data-off] span { color: var(--ink-2); font-weight: 500; }
+  @media (hover: hover) { .wells button:hover .liquid { opacity: 0.95; } }
+
+  .ticker { position: relative; grid-column: 1 / -1; margin-inline: calc(var(--gutter) * -1); overflow: hidden; -webkit-mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+  .run { display: flex; width: max-content; }
+  .run ul { display: flex; }
+  .run li { padding: 6px 0 8px; font: 560 clamp(24px, 2.5vw, 38px)/1.1 var(--display); font-stretch: 118%; letter-spacing: -0.02em; white-space: nowrap; color: var(--ink); }
+  .run li::after { content: ''; display: inline-block; width: 0.42em; height: 0.42em; margin: 0 0.8em 0.08em; border-radius: 50% 46% 52% 44%; background: var(--teal-fill); }
+  .run li:nth-child(3n + 2)::after { background: var(--pink-fill); }
+  .run li:nth-child(3n)::after { background: var(--orange-fill); }
+  .hold { position: absolute; right: var(--gutter); top: 50%; margin-top: -21px; width: 42px; height: 42px; border-radius: 9px; background: var(--sheet); display: grid; place-items: center; box-shadow: inset 0 0 0 1px var(--line); }
+  .hold :global(svg) { width: 18px; height: 18px; }
+
+  :global(html:not([data-js])) .liquid { --l: 1; }
+  :global(html:not([data-js])) :is(.filters, .detail, .hold) { display: none; }
+
+  @media (min-width: 900px) and (max-height: 799px) { .ticker { display: none; } .plate { --d: clamp(62px, min(6.5vw, 11.4svh), 122px); } }
+  @media (max-width: 1180px) and (min-width: 900px) { .plate { --d: clamp(64px, 7vw, 84px); } }
+  @media (max-width: 899px), (max-aspect-ratio: 1/1) {
+    .toolkit { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .plate { --d: calc((min(100vw, 620px) - var(--gutter) * 2 - 28px - 18px) / 4); order: 1; padding: 14px; justify-self: center; }
+    .wells { grid-template-columns: repeat(4, var(--d)); gap: 6px; }
+    .cols, .rows { display: none; }
+    .wells span { font-size: clamp(11.5px, 3.2vw, 16px); }
+    .plate { grid-column: auto; }
+    .detail { order: 2; min-height: 190px; }
+    .ticker { order: 3; }
+  }
+</style>

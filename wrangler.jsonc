@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Becomes part of the address: <name>.<your-account>.workers.dev
+  "name": "abin-nizam",
+  "compatibility_date": "2026-12-25",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+}

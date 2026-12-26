@@ -1,0 +1,42 @@
+---
+import '../styles/stage.css';
+import Base from '../layouts/Base.astro';
+import TopBar from '../components/hud/TopBar.astro';
+import Dock from '../components/hud/Dock.astro';
+import Overlay from '../components/hud/Overlay.astro';
+import Start from '../components/regions/Start.astro';
+import Why from '../components/regions/Why.astro';
+import Screening from '../components/regions/Screening.astro';
+import Law from '../components/regions/Law.astro';
+import Landslides from '../components/regions/Landslides.astro';
+import Restoration from '../components/regions/Restoration.astro';
+import Toolkit from '../components/regions/Toolkit.astro';
+import Path from '../components/regions/Path.astro';
+import Contact from '../components/regions/Contact.astro';
+import Console from '../components/Console.astro';
+import Drawer from '../components/Drawer.astro';
+---
+<Base>
+  <a class="skip" href="#screening">Skip to the work</a>
+  <canvas id="slide" data-slide aria-hidden="true"></canvas>
+  <TopBar />
+  <main id="stage">
+    <Start />
+    <Path />
+    <Toolkit />
+    <Screening />
+    <Law />
+    <Landslides />
+    <Restoration />
+    <Why />
+    <Contact />
+  </main>
+  <Overlay />
+  <Drawer />
+  <Console />
+  <Dock />
+  <div id="track" aria-hidden="true"></div>
+</Base>
+<script>
+  import '../ui/app';
+</script>

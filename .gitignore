@@ -1,0 +1,12 @@
+node_modules
+dist
+.astro
+.netlify
+.vercel
+.wrangler
+test-results
+playwright-report
+ml/data
+*.log
+# Holds a phone number. The published CV in public/cv leaves it out.
+resume/resume.tex

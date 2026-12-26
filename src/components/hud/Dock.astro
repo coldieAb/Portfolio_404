@@ -1,0 +1,17 @@
+---
+import Icon from '../Icon.astro';
+import { regions } from '../../content/site';
+---
+<div class="dock">
+  <nav class="minimap pane" aria-label="Map of the page">
+    <div class="slab">
+      {regions.map((r) => <a class="spot" href={`#${r.id}`} data-spot={r.id} data-stain={r.stain} aria-label={r.name}></a>)}
+      <span class="window" aria-hidden="true"></span>
+    </div>
+  </nav>
+  <div class="mid">
+  <button class="map-btn pane" id="to-map" type="button" aria-label="See everything at once"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4.5" width="6.4" height="6" rx="1.4"/><rect x="13.6" y="4.5" width="6.4" height="6" rx="1.4"/><rect x="4" y="13.5" width="6.4" height="6" rx="1.4"/><rect x="13.6" y="13.5" width="6.4" height="6" rx="1.4"/></svg></button>
+  <button class="next pane" id="next" type="button"><span class="nx"><span class="wide-only">Scroll to see everything</span><span class="narrow-only">Next: {regions[1].name}</span></span><Icon name="down" /></button>
+  </div>
+</div>
+<div class="ruler" aria-hidden="true"><b></b></div>

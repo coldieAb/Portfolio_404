@@ -1,0 +1,303 @@
+---
+// Data capture for the cell classifier (see ml/cells/README.md). Not linked from the site.
+// ml/cells/capture.mjs drives window.lab; opened by hand, the page shows a sheet of samples.
+---
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Cell patch capture</title>
+<style>
+  body { margin: 16px; font: 14px/1.5 system-ui, sans-serif; background: #f6f8f7; color: #1c1a45 }
+  #slide { position: fixed; left: -9999px; top: 0 }
+  #sheet { display: block; image-rendering: pixelated; max-width: 100% }
+</style></head>
+<body><p id="note">Drawing the slide…</p><canvas id="sheet"></canvas><canvas id="slide"></canvas>
+<script>
+  import { SlideRenderer, type Fx } from '../../src/engine/slide/renderer';
+  import { setShape } from '../../src/engine/slide/atlas';
+  import { target, type GL, type Program, type Target } from '../../src/engine/slide/gl';
+  import { KINDS, TILE_KINDS, makeField, rng, type Clear, type Field, type Kind, type Placed, type Rect, type Stain, type Tint } from '../../src/engine/slide/cells';
+
+  // The same colours, gains and screens the site uses
+  const TINTS: Stain[] = [[0.02, 0.92, 0.02], [0.5, 0.2, 0], [0.1, 0, 0.95], [0.95, 0.04, 0.08]];
+  const GAINS = [[1, 1, 1, 1], [1, 0.9, 1.12, 0.9], [1.25, 1, 0.9, 0.7], [1, 0.8, 0.8, 1.15], [1, 1.08, 0.82, 0.8]];
+  const SCREENS = [[1440, 900], [1440, 900], [1920, 1080], [1280, 720], [820, 1180], [390, 844], [390, 844]];
+  const TILE = 32;
+  const GRID = 32; // patches per side of the batch target
+  const META = 6; // on-screen radius, seed, camera scale, pixels per css px, 1 if its centre is on screen, 1 if chosen for its kind
+
+  const canvas = document.querySelector<HTMLCanvasElement>('#slide')!;
+  const renderer = new SlideRenderer(canvas);
+  await renderer.init();
+  const gl = renderer.gl;
+  // The batch draws with the renderer's own shader and stain buffer, which are private to it
+  const inner = renderer as unknown as { acc: Target; atlas: Target; grain: Target; empty: WebGLVertexArrayObject; progs: { patch: Program; atlas: Program } };
+  const view = { w: 1, h: 1 };
+  const fx: Fx = {
+    time: 0, dark: 0, gain: new Float32Array(4), pointer: new Float32Array(4), lens: new Float32Array(4),
+    ripples: new Float32Array(16), split: -1, focus: 0, fade: 1,
+  };
+
+  /** Many patches per read-back. The draw is the same as SlideRenderer.readPatch, into one tile of a big target. */
+  const sheet = target(gl as GL, TILE * GRID, TILE * GRID, { internal: gl.RGBA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE });
+  let used = 0;
+  const addPatch = (x: number, y: number, size: number) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, sheet.fbo);
+    gl.viewport((used % GRID) * TILE, Math.floor(used / GRID) * TILE, TILE, TILE);
+    gl.bindVertexArray(inner.empty);
+    inner.progs.patch
+      .use()
+      .tex('uAcc', 0, inner.acc.tex)
+      .f('uRect', (x - size / 2) / view.w, 1 - (y + size / 2) / view.h, size / view.w, size / view.h);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    used++;
+  };
+  const readBatch = () => {
+    const side = TILE * GRID;
+    const all = new Uint8Array(side * side * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, sheet.fbo);
+    gl.readPixels(0, 0, side, side, gl.RGBA, gl.UNSIGNED_BYTE, all);
+    const out = new Uint8Array(used * TILE * TILE * 4);
+    for (let n = 0; n < used; n++)
+      for (let row = 0; row < TILE; row++) {
+        const from = ((Math.floor(n / GRID) * TILE + row) * side + (n % GRID) * TILE) * 4;
+        out.set(all.subarray(from, from + TILE * 4), (n * TILE + row) * TILE * 4);
+      }
+    used = 0;
+    return out;
+  };
+
+  /* ---------- Slides ---------- */
+
+  interface Slide { field: Field; area: Rect; size: number; seed: number }
+
+  /** `rare`: extra atypical and parabasal cells. Without it, the kinds come in the generator's own proportions. */
+  function makeSlide(seed: number, rare: boolean): Slide {
+    const rand = rng(seed * 7919 + 101);
+    const size = 0.6 + rand() * 0.75;
+    const area = { x: 0, y: 0, w: 3400 * size, h: 2100 * size };
+    const at = (w: number, h: number) => ({ x: rand() * (area.w - w), y: rand() * (area.h - h), w, h });
+    const tints: Tint[] = Array.from({ length: Math.floor(rand() * 4) }, () => ({
+      ...at(0, 0), r: (500 + rand() * 900) * size, stain: TINTS[Math.floor(rand() * 4)],
+    }));
+    const clears: Clear[] = Array.from({ length: Math.floor(rand() * 3) }, () => ({
+      ...at((300 + rand() * 500) * size, (120 + rand() * 260) * size), soft: 44 + rand() * 16, body: rand() < 0.5 ? 0.12 : 0.72,
+    }));
+    const placed: Placed[] = [];
+    const hideouts: Rect[] = [];
+    if (rare) {
+      const w = area.w / 6;
+      const h = area.h / 4;
+      for (let i = 0; i < 24; i++) {
+        const spot = { x: ((i % 6) + 0.2) * w, y: (Math.floor(i / 6) + 0.2) * h, w: w * 0.6, h: h * 0.6 };
+        const p = { x: spot.x + rand() * spot.w, y: spot.y + rand() * spot.h };
+        const v = 0.72 + rand() * 0.5;
+        if (i % 3 === 0) placed.push({ ...p, r: (40 + rand() * 16) * size, kind: 2, stain: [0.06 * v, 0.95 * v, 0.08 * v], depth: (rand() * 2 - 1) * 0.85 });
+        else if (i % 3 === 1) hideouts.push(spot);
+      }
+    } else hideouts.push(at(200 * size, 200 * size));
+    const field = makeField({ area, placed, clears, tints, hideouts, seed, density: 0.8 + rand() * 0.5, size });
+    renderer.setField(field, { slide: area, cover: area, label: 0 });
+    return { field, area, size, seed };
+  }
+
+  /* ---------- Looking at a slide the way SlideView does ---------- */
+
+  const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  const cam = { x: 0, y: 0, k: 1 };
+
+  /** SlideView.cellOnScreen */
+  function onScreen(f: Field, i: number) {
+    const ph = f.misc[i * 4 + 2] * Math.PI * 2;
+    let x = f.place[i * 4] + 5 * Math.sin(fx.time * 0.23 + ph);
+    let y = f.place[i * 4 + 1] + 5 * Math.cos(fx.time * 0.19 + ph * 1.7);
+    const r = f.place[i * 4 + 2];
+    const p = fx.pointer;
+    const dx = x - p[0];
+    const dy = y - p[1];
+    const d = Math.hypot(dx, dy) || 1;
+    const push = Math.exp(-(d * d) / (p[2] * p[2])) * p[3] * (0.4 + 0.6 * (1 - smooth(clamp01((r - 20) / 140))));
+    x += (dx / d) * push;
+    y += (dy / d) * push;
+    const k = cam.k * (1 + f.misc[i * 4 + 1] * 0.09);
+    return { x: (x - cam.x) * k + view.w / 2, y: (y - cam.y) * k + view.h / 2, r: r * k };
+  }
+
+  /** SlideView.hit */
+  function hit(f: Field, px: number, py: number) {
+    const wx = (px - view.w / 2) / cam.k + cam.x;
+    const wy = (py - view.h / 2) / cam.k + cam.y;
+    let best = -1;
+    let score = 0.86;
+    for (let i = 0; i < f.count; i++) {
+      const r = f.place[i * 4 + 2];
+      if (Math.abs(f.place[i * 4] - wx) > r * 1.6 + 30 || Math.abs(f.place[i * 4 + 1] - wy) > r * 1.6 + 30) continue;
+      if (f.misc[i * 4 + 3] < 0.35) continue;
+      const c = onScreen(f, i);
+      const d = Math.hypot(c.x - px, c.y - py) / c.r;
+      if (d < score) {
+        score = d;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  /** Points the camera at cell `i` with the given on-screen radius and draws one frame. */
+  function look(slide: Slide, i: number, radius: number, rand: () => number) {
+    const f = slide.field;
+    const [w, h] = SCREENS[Math.floor(rand() * SCREENS.length)];
+    view.w = w;
+    view.h = h;
+    const dpr = 1 + rand() * 0.5;
+    const quality = rand() < 0.7 ? 1 : 0.5 + Math.floor(rand() * 4) * 0.125; // the site lowers it on slow machines
+    renderer.quality = quality;
+    renderer.resize(w, h, dpr);
+    const depth = 1 + f.misc[i * 4 + 1] * 0.09;
+    cam.k = Math.min(7, Math.max(0.1, radius / (f.place[i * 4 + 2] * depth)));
+    cam.x = f.place[i * 4] - ((rand() - 0.5) * w * 0.96) / (cam.k * depth);
+    cam.y = f.place[i * 4 + 1] - ((rand() - 0.5) * h * 0.96) / (cam.k * depth);
+    fx.time = rand() * 400;
+    fx.dark = rand() < 0.5 ? 0 : 1;
+    const g = GAINS[Math.floor(rand() * GAINS.length)];
+    for (let c = 0; c < 4; c++) fx.gain[c] = g[c] * (0.9 + rand() * 0.2);
+    // The visitor's pointer rests somewhere on the cell and nudges it aside
+    const off = f.place[i * 4 + 2] * 0.7 * Math.sqrt(rand());
+    const a = rand() * Math.PI * 2;
+    fx.pointer.set([f.place[i * 4] + off * Math.cos(a), f.place[i * 4 + 1] + off * Math.sin(a), 190 / cam.k, (rand() * 22) / cam.k]);
+    renderer.render(cam, fx);
+    return dpr * quality;
+  }
+
+  const gauss = (rand: () => number) => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(rand() * Math.PI * 2);
+
+  /**
+   * One slide, `views` camera positions. rare: each view is aimed at a cell of a kind picked in turn, and a few
+   * others that random pointer positions hit come along. natural: only what random pointer positions hit.
+   */
+  function capture(seed: number, views: number, mode: 'rare' | 'natural', extras: number) {
+    const slide = makeSlide(seed, mode === 'rare');
+    const f = slide.field;
+    const rand = rng(seed * 104729 + 7);
+    const usable = KINDS.map((_, k) => Array.from({ length: f.count }, (_, i) => i).filter((i) => f.kind[i] === k && f.misc[i * 4 + 3] >= 0.35));
+    const labels: number[] = [];
+    const meta: number[] = [];
+    const centres: number[] = [];
+    for (let v = 0; v < views && used < GRID * GRID - extras - 1; v++) {
+      const kind = (mode === 'rare' ? v % 5 : rand() < 0.5 ? 0 : 1) as Kind;
+      const pool = usable[kind];
+      if (!pool.length) continue;
+      const aim = pool[Math.floor(rand() * pool.length)];
+      const top = kind === 4 ? Math.min(450, f.place[aim * 4 + 2] * 7) : 450;
+      if (top < 12) continue;
+      const scale = look(slide, aim, 12 * Math.pow(top / 12, rand()), rand);
+      const chosen = new Set<number>(mode === 'rare' ? [aim] : []);
+      for (let t = 0; t < extras; t++) {
+        const n = hit(f, rand() * view.w, rand() * view.h);
+        if (n >= 0) chosen.add(n);
+      }
+      for (const n of chosen) {
+        const c = onScreen(f, n);
+        if (c.r < 12 || c.r > 450) continue;
+        const j = Math.min(1.5, c.r * 0.06);
+        const x = c.x + Math.max(-4, Math.min(4, gauss(rand) * j));
+        const y = c.y + Math.max(-4, Math.min(4, gauss(rand) * j));
+        addPatch(x, y, c.r * 2.2);
+        centres.push(x, y, c.r * 2.2);
+        labels.push(f.kind[n]);
+        const visible = c.x >= 0 && c.y >= 0 && c.x <= view.w && c.y <= view.h;
+        meta.push(c.r, seed, cam.k, scale, visible ? 1 : 0, n === aim && mode === 'rare' ? 1 : 0);
+      }
+    }
+    return { labels: new Uint8Array(labels), meta: new Float32Array(meta), centres };
+  }
+
+  const b64 = (u: Uint8Array) => {
+    let s = '';
+    for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768));
+    return btoa(s);
+  };
+
+  const lab = {
+    META,
+    /** Captures one slide and returns everything as base64. */
+    run(seed: number, views: number, mode: 'rare' | 'natural', extras: number) {
+      const { labels, meta } = capture(seed, views, mode, extras);
+      const patches = readBatch();
+      if (gl.getError()) throw new Error('WebGL error');
+      return { patches: b64(patches), labels: b64(labels), meta: b64(new Uint8Array(meta.buffer)) };
+    },
+    /** Redraws the sixteen cell shapes from other seeds. The site never does this: it is a harder test. */
+    reshape(offset: number) {
+      const side = inner.atlas.w / 4;
+      for (let i = 0; i < 16; i++) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, inner.atlas.fbo);
+        gl.viewport((i % 4) * side, Math.floor(i / 4) * side, side, side);
+        setShape(inner.progs.atlas.use().tex('uGrain', 0, inner.grain.tex), 4021 + i * 977 + offset, TILE_KINDS[i]);
+        gl.bindVertexArray(inner.empty);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      gl.bindTexture(gl.TEXTURE_2D, inner.atlas.tex);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    },
+    /** Largest difference between the batch and SlideRenderer.readPatch over `n` patches of one view each. */
+    async check(n: number) {
+      let worst = 0;
+      let differing = 0;
+      for (let s = 0; s < n; s++) {
+        const { centres } = capture(900000 + s, 1, 'rare', 12);
+        const count = used;
+        const batch = readBatch();
+        for (let p = 0; p < count; p++) {
+          const one = (await renderer.readPatch(centres[p * 3], centres[p * 3 + 1], centres[p * 3 + 2]))!;
+          for (let b = 0; b < one.length; b++) {
+            const d = Math.abs(one[b] - batch[p * one.length + b]);
+            if (d) differing++;
+            worst = Math.max(worst, d);
+          }
+        }
+      }
+      return { worst, differing };
+    },
+    /** Does the stain gain reach the patch? Draws one view under two gains and compares. */
+    async gainMatters() {
+      capture(900100, 1, 'rare', 0);
+      used = 0;
+      const at = [view.w / 2, view.h / 2, 200] as const;
+      fx.gain.fill(1);
+      renderer.render(cam, fx);
+      const a = (await renderer.readPatch(...at))!;
+      fx.gain.set([1.25, 0.5, 2, 0.7]);
+      renderer.render(cam, fx);
+      const b = (await renderer.readPatch(...at))!;
+      return a.some((v, i) => v !== b[i]);
+    },
+  };
+  (window as unknown as { lab: typeof lab }).lab = lab;
+
+  // Contact sheet: one row per kind
+  if (!navigator.webdriver || new URLSearchParams(location.search).has('sheet')) {
+    const cols = 16;
+    const zoom = 2;
+    const out = document.querySelector<HTMLCanvasElement>('#sheet')!;
+    out.width = cols * TILE * zoom;
+    out.height = KINDS.length * TILE * zoom;
+    const ctx = out.getContext('2d')!;
+    const filled = KINDS.map(() => 0);
+    for (let seed = 1; seed < 40 && filled.some((n) => n < cols); seed++) {
+      const { labels } = capture(seed, 15, 'rare', 0);
+      const patches = readBatch();
+      for (const [n, k] of labels.entries()) {
+        if (filled[k] >= cols) continue;
+        const img = ctx.createImageData(TILE * zoom, TILE * zoom);
+        for (let y = 0; y < TILE * zoom; y++)
+          for (let x = 0; x < TILE * zoom; x++) {
+            const s = (n * TILE * TILE + (TILE - 1 - (y >> 1)) * TILE + (x >> 1)) * 4;
+            const [h, e, l, g] = [patches[s] / 140, patches[s + 1] / 127, patches[s + 2] / 127, patches[s + 3] / 127];
+            img.data.set([250 * Math.exp(-0.92 * h - 0.05 * e - 0.98 * l - 0.05 * g), 250 * Math.exp(-0.86 * h - 0.78 * e - 0.2 * l - 0.42 * g), 250 * Math.exp(-0.34 * h - 0.4 * e - 0.3 * l - 1.02 * g), 255], (y * TILE * zoom + x) * 4);
+          }
+        ctx.putImageData(img, filled[k]++ * TILE * zoom, k * TILE * zoom);
+      }
+    }
+    document.querySelector('#note')!.textContent = `What the classifier sees, 32 x 32 stain values per cell. Rows: ${KINDS.join(', ')}.`;
+  }
+  document.documentElement.dataset.ready = '1';
+</script></body></html>

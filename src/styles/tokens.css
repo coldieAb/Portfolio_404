@@ -1,0 +1,108 @@
+/* Type
+   Anybody: squared, wide letterforms. Its width axis runs from 50 to 150, which is what
+   lets the headline swell under the pointer.
+   Atkinson Hyperlegible: drawn by the Braille Institute for people with low vision. */
+@font-face {
+  font-family: 'Anybody';
+  src: url('@fontsource-variable/anybody/files/anybody-latin-standard-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson';
+  src: url('@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Mono';
+  src: url('@fontsource-variable/atkinson-hyperlegible-mono/files/atkinson-hyperlegible-mono-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+/* Fallbacks sized to match, so nothing jumps when the real fonts arrive */
+@font-face {
+  font-family: 'Anybody Fallback';
+  src: local('Arial');
+  size-adjust: 112%;
+  ascent-override: 84%;
+  descent-override: 20%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Atkinson Fallback';
+  src: local('Arial');
+  size-adjust: 97%;
+  ascent-override: 98%;
+  descent-override: 26%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --display: 'Anybody', 'Anybody Fallback', 'Arial Black', sans-serif;
+  --text: 'Atkinson', 'Atkinson Fallback', system-ui, sans-serif;
+  --mono: 'Atkinson Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace;
+
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --gutter: clamp(20px, 5.4vw, 104px);
+  --radius: 10px;
+}
+
+/* Colour: near-black, with one bright colour for each project. The light theme keeps the
+   same four as inks on paper. */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --glass: #f3f7f5;
+  --sheet: #ffffff;
+  --ink: #1a1846;
+  --ink-2: #514f77;
+  --line: rgb(26 24 70 / 0.16);
+  --line-strong: rgb(26 24 70 / 0.42);
+  --wash: rgb(26 24 70 / 0.055);
+  --teal: #0a746d;
+  --teal-fill: #6fcdbf;
+  --pink: #b8295a;
+  --pink-fill: #ee9ab6;
+  --orange: #a34a06;
+  --orange-fill: #f3ab5c;
+  --violet: #4b45a6;
+  --violet-fill: #a5a1e4;
+  --pane: rgb(255 255 255 / 0.62);
+  --pane-edge: rgb(255 255 255 / 0.9);
+  --pane-shadow: 0 1px 1px rgb(26 24 70 / 0.05), 0 10px 34px -12px rgb(26 24 70 / 0.26);
+  --veil: rgb(243 247 245 / 0.86);
+  --ok: #0a8f6a;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --glass: #06070f;
+  --sheet: #10121f;
+  --ink: #e9ebff;
+  --ink-2: #aeb1d8;
+  --line: rgb(200 205 255 / 0.17);
+  --line-strong: rgb(200 205 255 / 0.44);
+  --wash: rgb(200 205 255 / 0.07);
+  --teal: #62dfcf;
+  --teal-fill: #1f8b82;
+  --pink: #ff8fb4;
+  --pink-fill: #b23a66;
+  --orange: #ffb468;
+  --orange-fill: #b4651c;
+  --violet: #aaa6ff;
+  --violet-fill: #5a54c4;
+  --pane: rgb(17 19 35 / 0.6);
+  --pane-edge: rgb(190 196 255 / 0.2);
+  --pane-shadow: 0 1px 1px rgb(0 0 0 / 0.3), 0 14px 40px -14px rgb(0 0 0 / 0.8);
+  --veil: rgb(6 7 15 / 0.84);
+  --ok: #5be3b0;
+}
+
+[data-stain='ink'] { --stain: var(--ink); --stain-fill: color-mix(in srgb, var(--ink-2) 45%, var(--glass)); }
+[data-stain='teal'] { --stain: var(--teal); --stain-fill: var(--teal-fill); }
+[data-stain='violet'] { --stain: var(--violet); --stain-fill: var(--violet-fill); }
+[data-stain='orange'] { --stain: var(--orange); --stain-fill: var(--orange-fill); }
+[data-stain='pink'] { --stain: var(--pink); --stain-fill: var(--pink-fill); }

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "still",
+    "w": 192,
+    "h": 144,
+    "damage": {
+      "blur": 0.7,
+      "motion": 0,
+      "angle": 0,
+      "noise": 0.01,
+      "seed": 11
+    }
+  },
+  {
+    "name": "shaken",
+    "w": 96,
+    "h": 96,
+    "damage": {
+      "blur": 0.35,
+      "motion": 5.5,
+      "angle": 30,
+      "noise": 0.02,
+      "seed": 12
+    }
+  }
+]

@@ -1,0 +1,122 @@
+---
+import Icon from '../Icon.astro';
+import corpus from '../../data/constitution.json';
+import { law as s } from '../../content/site';
+---
+<section class="region law" data-region="law" data-stain="violet" id="law" aria-labelledby="law-h">
+  <div class="cols">
+    <div class="ask" data-clear>
+      <h2 id="law-h" tabindex="-1">{s.title}</h2>
+      <p class="meta">{s.meta}</p>
+      <p class="lede" data-in>{s.body}</p>
+      <form data-ask data-in>
+        <label for="law-q">Ask the Constitution of India something</label>
+        <div class="line">
+          <input id="law-q" name="q" type="text" autocomplete="off" spellcheck="false" maxlength="140" placeholder="Type a question" />
+          <button class="btn" type="submit">Ask</button>
+        </div>
+        <ul class="chips" aria-label="Questions to try">
+          {s.questions.map((q) => <li><button class="chip" type="button" data-q={q}>{q}</button></li>)}
+        </ul>
+      </form>
+    </div>
+
+    <div class="desk">
+    <article class="page" data-page data-solid data-in aria-live="polite" data-state="idle">
+      <header>
+        <p class="num" aria-hidden="true">§</p>
+        <div><h3 data-title>Answers appear here</h3><p data-part>Quoted from the text, with a link to the source.</p></div>
+      </header>
+      <div class="text" data-text tabindex="0" role="region" aria-label="The article" data-scroll></div>
+      <footer>
+        <p data-why></p>
+        <a data-source href={corpus[0].source} target="_blank" rel="noopener" hidden>Official text<Icon name="arrow" /></a>
+      </footer>
+    </article>
+  <div class="shelf" data-in data-clear>
+    <ol class="spines" aria-label="The 29 articles it searches">
+      {corpus.map((a, i) => (
+        <li><button type="button" data-spine={i} aria-label={`Article ${a.id}: ${a.title}`}><i></i><span>{a.id}</span></button></li>
+      ))}
+    </ol>
+    <p class="note">This miniature ranks {corpus.length} articles in your browser and quotes the best match. When nothing fits, it says so. The full Law Genie uses LangChain and Gemini to write the answer. Not legal advice.</p>
+  </div>
+    </div>
+  </div>
+
+</section>
+
+<style>
+  .law { gap: clamp(20px, 3.6svh, 40px); --top: clamp(84px, 11.5svh, 124px); --bottom: clamp(104px, 14.5svh, 140px); }
+  .cols { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: clamp(32px, 5.5vw, 92px); align-items: center; }
+  h2 { font-size: clamp(33px, 3.45vw, 56px); }
+  .desk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .ask .meta { margin-top: 12px; }
+  .ask .lede { margin-top: 14px; max-width: 54ch; }
+  form { margin-top: clamp(16px, 2.8svh, 28px); }
+  label { display: block; font-weight: 640; }
+  .line { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin-top: 8px; border-radius: 12px; background: var(--sheet); box-shadow: inset 0 0 0 2px var(--violet); }
+  .line:focus-within { outline: 3px solid color-mix(in srgb, var(--violet) 40%, transparent); outline-offset: 2px; }
+  .line input { min-width: 0; min-height: 60px; padding: 0 6px 2px 20px; border: 0; background: none; font-size: clamp(18px, 1.4vw, 21px); outline: none; }
+  .line .btn { --bg: var(--violet); --fg: var(--glass); margin: 6px; min-height: 48px; }
+  form .chips { margin-top: 12px; }
+  .chip { min-height: 38px; font-size: 15px; background: color-mix(in srgb, var(--sheet) 70%, transparent); }
+
+  .page {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: clamp(300px, 44svh, 500px);
+    background: var(--sheet);
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px var(--line), 0 30px 50px -34px rgb(40 34 110 / 0.7), 0 2px 4px rgb(40 34 110 / 0.06);
+  }
+  header { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; padding: 22px 28px 16px; }
+  .num { font: 700 clamp(52px, 5.2vw, 84px)/0.8 var(--display); font-stretch: 100%; letter-spacing: -0.04em; color: var(--violet); }
+  h3 { font-size: clamp(18px, 1.42vw, 21px); }
+  header p:not(.num) { margin-top: 3px; font-size: 15px; color: var(--ink-2); }
+  .text { overflow: auto; margin: 0 28px; padding: 4px 14px 24px 0; font-size: 17px; line-height: 1.55; -webkit-mask: linear-gradient(#000 calc(100% - 26px), transparent); mask: linear-gradient(#000 calc(100% - 26px), transparent); }
+  .text :global(p) { padding: 5px 0 5px 16px; border-left: 3px solid transparent; color: var(--ink-2); transition: border-color 0.4s, color 0.4s; }
+  .text :global(p.hit) { border-color: var(--violet); color: var(--ink); }
+  .text :global(mark) { color: inherit; border-radius: 2px; background: linear-gradient(color-mix(in srgb, var(--orange-fill) 62%, transparent) 0 0) 0 92% / var(--m, 100%) 88% no-repeat; }
+  footer { display: flex; justify-content: space-between; align-items: end; gap: 18px; padding: 14px 28px 20px; border-top: 1px solid var(--line); font-size: 15px; color: var(--ink-2); }
+  footer a { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 4px 0; color: var(--ink); font-weight: 600; }
+  footer :global(svg) { width: 16px; height: 16px; }
+  .page[data-state='refused'] .num { color: var(--ink-2); }
+
+  .shelf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .spines { display: flex; align-items: flex-end; gap: 3px; height: clamp(56px, 9svh, 84px); }
+  .spines li { flex: 1 1 0; min-width: 0; height: 100%; }
+  .spines button { position: relative; display: grid; grid-template: 1fr auto / minmax(0, 1fr); gap: 5px; width: 100%; height: 100%; }
+  .spines i { position: relative; overflow: hidden; border-radius: 2px 2px 0 0; background: linear-gradient(var(--wash), var(--wash)); }
+  .spines i::before { content: ''; position: absolute; inset: 0; background: var(--violet-fill); transform-origin: 0 100%; transform: scaleY(var(--s, 0.06)); }
+  .spines [data-top] i::before { background: var(--violet); }
+  .spines span { font-size: 11.5px; letter-spacing: -0.02em; line-height: 1.1; text-align: center; color: var(--ink-2); }
+  .spines [data-top] span { color: var(--ink); font-weight: 700; }
+  @media (hover: hover) { .spines button:hover i { background: color-mix(in srgb, var(--violet-fill) 40%, transparent); } }
+  .note { font-size: 14.5px; line-height: 1.42; color: var(--ink-2); }
+  :global(html:not([data-js])) :is(form, .page, .shelf .spines) { display: none; }
+
+  @media (min-width: 900px) and (max-height: 800px) {
+    h2 { font-size: 3.1vw; }
+    .ask .lede { font-size: 16.5px; }
+    form .chips li:nth-child(5) { display: none; }
+    .line input { min-height: 52px; }
+    .line .btn { min-height: 40px; }
+  }
+  @media (max-width: 899px), (max-aspect-ratio: 1/1) {
+    .cols { grid-template-columns: minmax(0, 1fr); }
+    .page { height: 430px; }
+    header { padding: 18px 18px 12px; gap: 14px; }
+    .num { font-size: 50px; }
+    .text { margin: 0 18px; padding-right: 6px; font-size: 16.5px; }
+    footer { padding: 12px 18px 16px; }
+    .spines { height: 70px; }
+  }
+  @media (max-width: 640px) {
+    .chips li:nth-child(n + 4):not(:last-child) { display: none; }
+    .spines { gap: 2px; }
+    .spines button { pointer-events: none; }
+    .spines span { visibility: hidden; font-size: 13px; white-space: nowrap; justify-self: center; }
+    .spines [data-top] span { visibility: visible; }
+  }
+</style>

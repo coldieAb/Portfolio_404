@@ -1,0 +1,24 @@
+---
+import Icon from '../Icon.astro';
+import { menu, person } from '../../content/site';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<header class="bar" id="bar">
+  <a class="mark" href="#start">{person.shortName}</a>
+  <nav class="tour pane" aria-label="Sections">
+    <span class="here" aria-hidden="true"></span>
+    <ul>
+      {menu.map((m) => <li><a href={`#${m.to}`} data-holds={m.holds.join(' ')}>{m.name}</a></li>)}
+    </ul>
+  </nav>
+  <div class="tools pane">
+    <a class="tool cv" href={`${base}${person.cv}`} download data-tip="Download CV">CV</a>
+    <button class="tool" id="theme" type="button" aria-label="Switch to light theme" data-tip="Light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7Z" data-moon="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7Z" data-sun="M16.2 12A4.2 4.2 0 0 1 12 16.2A4.2 4.2 0 1 1 16.2 12Z" /><g opacity="0"><path d="M12 3v1.6M12 19.4V21M3 12h1.6M19.4 12H21M5.6 5.6l1.2 1.2M17.2 17.2l1.2 1.2M5.6 18.4l1.2-1.2M17.2 6.8l1.2-1.2" /></g></svg></button>
+    <button class="tool" id="sound" type="button" aria-pressed="false" aria-label="Sound" data-tip="Sound on"><span class="i-off"><Icon name="soundOff" /></span><span class="i-on"><Icon name="soundOn" /></span></button>
+    <button class="tool" id="console-open" type="button" aria-haspopup="dialog" aria-label="Open the console" data-tip="Console, Ctrl K"><Icon name="console" /></button>
+  </div>
+</header>
+<style is:global>
+  .i-on, #sound[aria-pressed='true'] .i-off { display: none; }
+  #sound[aria-pressed='true'] .i-on { display: block; }
+</style>

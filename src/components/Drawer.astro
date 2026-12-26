@@ -1,0 +1,12 @@
+---
+// One drawer for every case study. ui/drawer.ts fills it from the tile that was opened.
+import Icon from './Icon.astro';
+---
+<dialog class="drawer" id="drawer" aria-labelledby="drawer-h" data-lenis-prevent data-stain="teal">
+  <header><button class="x" type="button" data-close aria-label="Close"><Icon name="close" /></button></header>
+  <div class="body" tabindex="-1"></div>
+  <footer>
+    <button class="btn quiet small" type="button" data-step="-1">Previous</button>
+    <button class="btn small" type="button" data-step="1">Next</button>
+  </footer>
+</dialog>

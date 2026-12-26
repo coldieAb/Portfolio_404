@@ -1,0 +1,41 @@
+---
+import Icon from '../Icon.astro';
+import { person, regions } from '../../content/site';
+const names: Record<string, string> = {
+  start: 'Start',
+  why: 'Why me',
+  screening: 'Cancer screening',
+  law: 'Law Genie',
+  landslides: 'Landslide risk',
+  restoration: 'Image restoration',
+  toolkit: 'Toolkit',
+  path: 'Experience',
+  contact: 'Contact',
+};
+---
+<div class="overlay" id="overlay" aria-hidden="true">
+  <div class="nameplate">
+    <b>{person.name}</b>
+    <span>AI engineer</span>
+    <ul>
+      <li>Computer vision</li>
+      <li>Medical imaging</li>
+      <li>Full-stack ML systems</li>
+      <li>{person.city}, India</li>
+    </ul>
+  </div>
+  <div class="caption" data-caption="map">
+    <p>Everything I’ve made, in one place</p>
+    <p><span class="wide-only">Keep scrolling for the tour, or pick a spot.</span><span class="narrow-only">Tap a spot to go there, or swipe to go back.</span></p>
+  </div>
+  <div class="caption" data-caption="end">
+    <p>That’s everything</p>
+    <p><span id="seen-count"></span> <a href={`mailto:${person.email}`}>{person.email}</a></p>
+  </div>
+  {regions.map((r) => (
+    <a class="frame" href={`#${r.id}`} data-frame={r.id} data-stain={r.stain} tabindex="-1">
+      <span class="box"></span>
+      <span class="tag"><Icon name="tick" />{names[r.id]}</span>
+    </a>
+  ))}
+</div>
