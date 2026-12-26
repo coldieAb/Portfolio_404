@@ -42,7 +42,7 @@ npx wrangler deploy
 
 The settings are in [wrangler.jsonc](wrangler.jsonc).
 
-**GitHub Pages** (free): in the repository, choose *Settings → Pages → Source: GitHub Actions* once. After that, every push to `main` builds the site and publishes it through [.github/workflows/pages.yml](.github/workflows/pages.yml), which works out the address by itself. For `Portfolio_404` that is https://coldieab.github.io/Portfolio_404/.
+**GitHub Pages** (free): in the repository, choose *Settings → Pages → Source: GitHub Actions* once. After that, every push to `main` builds the site and publishes it through [.github/workflows/pages.yml](.github/workflows/pages.yml), which works out the address by itself.
 
 Set `SITE_URL` to the final address when you build, so that shared links show the right picture:
 
