@@ -8,7 +8,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "tsc --noEmit -p .",
+    "check": "astro sync && tsc --noEmit -p .",
     "test": "npm run test:logic && npm run test:browser",
     "test:logic": "node --experimental-strip-types --no-warnings --test tests/law.test.mjs && node --experimental-strip-types --no-warnings tests/cells-parity.mjs && node --experimental-strip-types --no-warnings tests/restore-parity.mjs",
     "test:browser": "playwright test --project=desktop --project=phone",
